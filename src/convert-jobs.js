@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { htmlFolder as input, textFolder as output, prepareLinkedIn } from './storage.js';
 import { load } from 'cheerio';
 
-const input = resolve('captures');
-const output = join(input, 'text');
+prepareLinkedIn();
 const clean = text => text.replace(/\s+/gu, ' ').trim();
 
 function linkedIn(url) {
@@ -113,7 +113,6 @@ function extract(html, id) {
 }
 
 const files = (await readdir(input)).filter(name => /^\d+\.html$/.test(name)).sort();
-await mkdir(output, { recursive: true });
 let written = 0;
 for (const name of files) {
   const id = name.slice(0, -5);

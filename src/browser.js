@@ -1,9 +1,9 @@
 import { chromium } from 'playwright';
 
-export async function connectBrowser() {
+export async function connectBrowser(endpoint = process.env.LINKEDIN_CDP_ENDPOINT) {
   const options = { timeout: 30000, noDefaults: true };
-  if (process.env.LINKEDIN_CDP_ENDPOINT) {
-    return chromium.connectOverCDP(process.env.LINKEDIN_CDP_ENDPOINT, options);
+  if (endpoint) {
+    return chromium.connectOverCDP(endpoint, options);
   }
   try {
     // A dedicated Chrome profile started with a debugging port is reachable here.

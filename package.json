@@ -1,12 +1,17 @@
 {
-  "name": "linkedin-job-scrapping",
+  "name": "qa-job-shortlister",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Playwright starter for capturing LinkedIn job HTML.",
+  "description": "Capture, rank and track LinkedIn and Naukri QA jobs.",
   "scripts": {
+    "jobs": "node src/jobs.js",
     "start": "node src/open-linkedin.js",
     "capture": "node src/capture.js",
+    "capture:naukri": "node src/capture-naukri.js",
+    "shortlist:naukri": "node src/shortlist-naukri.js",
+    "shortlist:combined": "node src/application-queue.js",
+    "applications": "node src/application-queue.js",
     "convert": "node src/convert-jobs.js",
     "shortlist": "node src/shortlist.js"
   },

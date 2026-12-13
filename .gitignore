@@ -1,5 +1,6 @@
 node_modules/
 captures/
+/data/
 
 # Local browser snapshots and résumé used to develop the workflow
 /*.html

@@ -46,7 +46,8 @@ async function scrollList(results) {
     scroller ??= document.scrollingElement;
     const before = scroller.scrollTop;
     scroller.scrollTop += Math.max(1, Math.floor(scroller.clientHeight * 0.8));
-    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    // Chrome can pause animation frames when another window covers the tab.
+    await new Promise(resolve => setTimeout(resolve, 80));
     return scroller.scrollTop > before;
   });
 }
@@ -57,7 +58,7 @@ async function waitForMoreCards(page, mounted) {
   try {
     await page.waitForFunction(({ selector, keys }) =>
       Array.from(document.querySelectorAll(selector)).some(card => !keys.includes(card.getAttribute('componentkey'))),
-    { selector, keys }, { timeout: 2000 });
+    { selector, keys }, { timeout: 2000, polling: 150 });
     return true;
   } catch (error) {
     if (error.name === 'TimeoutError') return false;
@@ -67,7 +68,10 @@ async function waitForMoreCards(page, mounted) {
 
 async function detailHtml(loc, id) {
   // Click the title text so a nested Dismiss button cannot receive the click.
-  await loc.cardFor(id).locator('p').first().click();
+  const title = loc.cardFor(id).locator('p').first();
+  // A background tab may never pass Playwright's animation-frame stability
+  // check. Activate the title directly and verify the selected job ID below.
+  await title.evaluate(element => element.click());
   const details = loc.detailsFor(id);
   const description = details.getByRole('heading', { name: 'About the job', exact: true })
     .locator('xpath=../following-sibling::*[1]').getByTestId('expandable-text-box');
@@ -94,7 +98,7 @@ async function advancePage(page, loc) {
   const current = loc.results.locator('button[aria-current="true"], button[aria-current="page"]');
   const marker = await current.evaluateAll(buttons => buttons[0]?.getAttribute('aria-label') ?? null);
   const oldKeys = await loc.cards.evaluateAll(cards => cards.map(card => card.getAttribute('componentkey')).join(','));
-  await loc.nextPage.click();
+  await loc.nextPage.evaluate(button => button.click());
   // LinkedIn may update the page number before replacing the cards.
   await page.waitForFunction(({ resultsSelector, cardSelector, oldKeys, marker }) => {
     const list = document.querySelector(resultsSelector);
@@ -102,14 +106,14 @@ async function advancePage(page, loc) {
     const selected = list.querySelector('button[aria-current="true"], button[aria-current="page"]');
     const keys = Array.from(list.querySelectorAll(cardSelector), card => card.getAttribute('componentkey'));
     return keys.length && keys.join(',') !== oldKeys && (!marker || selected?.getAttribute('aria-label') !== marker);
-  }, { resultsSelector, cardSelector, oldKeys, marker });
+  }, { resultsSelector, cardSelector, oldKeys, marker }, { polling: 150 });
   return true;
 }
 
-export async function captureJobs(page, query, postingWindow, folder) {
+export async function captureJobs(page, query, postingWindow, folder, savedIds = []) {
   const loc = jobSearch(page);
   await searchJobs(page, loc, query, postingWindow);
-  const attempted = new Set();
+  const attempted = new Set(savedIds);
   const failed = [];
   let saved = 0;
   if (await loc.empty.first().isVisible()) return { saved, failed };
